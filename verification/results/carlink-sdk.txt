@@ -1,0 +1,7 @@
+No errors detected in compressed data of build/dex.zip.
+JUnit version 4.13.2
+............12 C receiver sessions including pairing, direct mux and loopback relays. Start to PLAYING ms: [60, 103, 16, 17, 181, 11, 23, 196, 10, 10, 12, 10]
+..
+Time: 5.834
+
+OK (14 tests)

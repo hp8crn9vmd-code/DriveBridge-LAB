@@ -1,0 +1,5 @@
+NOTE standalone PEM header with no body in classes.dex
+PASS APK v2 signature, alignment, CRC, API 33 minimum / API 37 target, desktop launcher
+PASS 13520 unique DEX definitions, CarLink engine, both SDK adapters
+PASS legacy class denylist, restricted CarLife engine absent, sensitive file and PEM marker checks
+0ae98b5adddf17bae088dfa6a8cfe8284826ca170100cec1a0f8a432d82dffac app-debug.apk

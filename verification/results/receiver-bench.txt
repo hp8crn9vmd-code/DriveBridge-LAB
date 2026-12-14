@@ -1,0 +1,12 @@
+sdk/build/carlifepro.jar: OK
+sdk/build/carlifepro.aar: OK
+sdk/build/carlifepro-adapter.aar: OK
+sdk/build/carlinkpro.aar: OK
+PASS CarLife USB_ONLY synthetic auth, matching decoded first frame, PCM, touch, close
+PASS CarLife USB_DEBUGGING synthetic auth, matching decoded first frame, PCM, touch, close
+PASS CarLife WIRELESS_DEBUGGING synthetic auth, matching decoded first frame, PCM, touch, close
+PASS CarLife WIRELESS synthetic auth, matching decoded first frame, PCM, touch, close
+PASS ICCOA USB_ONLY PAIR C peer, RTSP PLAY, video PES and ADTS
+PASS ICCOA USB_DEBUGGING RESUME_USB C peer, RTSP PLAY, video PES and ADTS
+PASS ICCOA WIRELESS_DEBUGGING RESUME_USB C peer, RTSP PLAY, video PES and ADTS
+PASS ICCOA native IP, proof rejection, single reconnect, RTP/TS and touch

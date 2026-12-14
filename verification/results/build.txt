@@ -1,0 +1,5 @@
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+BUILD SUCCESSFUL in 1m 59s
+129 actionable tasks: 94 executed, 35 up-to-date
+6f00e64bafec588842fb5e8cd205ca0ad90074a04177a5a2f23fcb1393e2a922  android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+0ae98b5adddf17bae088dfa6a8cfe8284826ca170100cec1a0f8a432d82dffac  android/app/build/outputs/apk/debug/app-debug.apk

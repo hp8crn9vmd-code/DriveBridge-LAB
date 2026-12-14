@@ -1,0 +1,35 @@
+HeadSwap 3726989. Legacy-protocol tests outside the LAB unit target. These have no passing result for LAB.
+NavigationHintsSessionTest 4
+ProtocolHandshakeTest 4
+ProtocolLogPolicyTest 12
+ProtocolTest 54
+aa/AaConnectorLoopTest 3
+aa/AaMetaTest 84
+aa/AaMicTest 27
+aa/AaServerCheckTest 18
+aa/AapProtocolTest 18
+aa/AapSessionTest 9
+aa/AapTlsTest 8
+link/AudioQueueAdmissionTest 2
+link/TransportTest 32
+link/bt/BtFramesTest 7
+link/bt/P2pPolicyTest 7
+link/wifi/HotspotBeaconTest 6
+HondaClusterRoadTest retired 1 remaining 5
+NavigationStreetNamesTest retired 2 remaining 11
+aa/AaBridgeGraceTest retired 1 remaining 12
+aa/AaBridgeTest retired 3 remaining 92
+aa/CustomVideoModeTest retired 1 remaining 12
+aa/DesktopFrameBudgetTest retired 1 remaining 4
+aa/SpsCropTest retired 1 remaining 13
+aa/ThermalThrottleTest retired 1 remaining 9
+aa/TouchDecimatorTest retired 0 remaining 6
+aa/TouchPacerTest retired 0 remaining 5
+aa/VideoModeTest retired 6 remaining 13
+dex/DesktopVideoDeliveryTest retired 1 remaining 7
+Retired instrumented probe requiring removed wire classes: AvPlayoutProbe
+Retired instrumented probe requiring removed wire classes: UsbMusicLossProbe
+Retired instrumented probe requiring removed wire classes: MediaArtworkProbe
+Retired instrumented probe requiring removed wire classes: DesktopKnobProbe
+Retired instrumented probe requiring removed wire classes: NotificationInteractionProbe
+Retired instrumented probe requiring removed wire classes: NotificationShadeProbe
