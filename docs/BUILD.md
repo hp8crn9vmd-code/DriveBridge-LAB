@@ -28,6 +28,14 @@ python3 verification/check-sdk-inputs.py \\
 
 The optional `--combined /private/carlifepro.aar` verifies the complete package. The standard APK continues to use the split adapter and compile-only JAR. The existing independently authorized private variant now consumes the pinned complete AAR instead of adding both split files; do not include the split artifacts alongside the combined AAR. The preflight checks pinned SHA-256 values and ZIP CRCs, refuses missing or mismatched required inputs, and does not extract or modify SDKs. This is not a substitute for the source guards, SDK tests or authorization review. Keep all binaries out of the public repository.
 
+For the complete two-AAR input set, validate only the original black-box packages:
+
+```sh
+python3 verification/check-sdk-inputs.py --full --carlink /private/carlinkpro.aar --combined /private/carlifepro.aar
+```
+
+The full-input mode rejects split artifacts and does not change the existing runtime or distribution approval requirements.
+
 ## Compile and verify
 
 ```sh
