@@ -26,7 +26,7 @@ python3 verification/check-sdk-inputs.py \\
   --engine /private/carlifepro.jar
 ````
 
-The optional `--combined /private/carlifepro.aar` verifies the combined package for inventory only; it must not replace the adapter in the standard APK. The preflight checks pinned SHA-256 values and ZIP CRCs, refuses missing or mismatched required inputs, and does not extract or modify SDKs. This is not a substitute for the source guards, SDK tests or authorization review. Keep all binaries out of the public repository.
+The optional `--combined /private/carlifepro.aar` verifies the complete package. The standard APK continues to use the split adapter and compile-only JAR. The existing independently authorized private variant now consumes the pinned complete AAR instead of adding both split files; do not include the split artifacts alongside the combined AAR. The preflight checks pinned SHA-256 values and ZIP CRCs, refuses missing or mismatched required inputs, and does not extract or modify SDKs. This is not a substitute for the source guards, SDK tests or authorization review. Keep all binaries out of the public repository.
 
 ## Compile and verify
 
@@ -52,6 +52,6 @@ The first command loads the compiled app classes and its resolved Kotlin and cor
 
 ## Authorization boundary
 
-The full CarLife engine is a compile-only and local test dependency by default. The default APK does not implement a dynamic code loader. A private, independently authorized security integrator must confirm the exact engine hash, permission to use its credential and the scope of the test. Only after that approval may an integrator opt in with the Gradle property `authorizedCarLifeEngine=yes` and install a provider that explicitly approves CarLife. Changing the property alone grants no session approval. That variant has not been qualified or distributed. Never use this flag to substitute for distribution rights.
+The full CarLife engine is a compile-only and local test dependency by default. The default APK does not implement a dynamic code loader. A private, independently authorized security integrator must confirm the exact engine hash, permission to use its credential and the scope of the test. Only after that approval may an integrator opt in with the existing Gradle property `authorizedCarLifeEngine=yes` and install a provider that explicitly approves CarLife. The private variant requires the original `carlifepro.aar` and `carlinkpro.aar` in the ignored local SDK input directory. The complete AAR is verified by its pinned digest before Gradle accepts it. Changing the property alone grants no session approval. That variant has not been qualified or distributed. Never use this flag to substitute for distribution rights.
 
 The Android app has no publishing task or inherited HeadSwap release signing configuration. For release review verify the dependency and component licenses, credential authorization, GPL corresponding source, signatures, explicit owner approval, and device results separately.
