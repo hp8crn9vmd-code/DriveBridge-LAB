@@ -1,0 +1,90 @@
+name: LAB APK candidate build
+
+on:
+  push:
+    paths:
+      - '.github/workflows/lab-apk.yml'
+  workflow_dispatch:
+    inputs:
+      export_candidate:
+        description: 'Confirm distribution rights and export the restricted LAB debug APK as an Actions artifact'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Install pinned Android SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager --list > "$RUNNER_TEMP/sdk-list.txt"
+          platform=$(awk -F'|' '{gsub(/^[ \t]+|[ \t]+$/, "", $1); if ($1 == "platforms;android-37" || $1 == "platforms;android-37.0") print $1}' "$RUNNER_TEMP/sdk-list.txt" | sort -u | head -n1)
+          test -n "$platform" || { echo "Required Android API 37 platform unavailable"; exit 1; }
+          sdkmanager "$platform" "build-tools;36.0.0"
+      - name: Retrieve pinned CarLinkPro binary artifact
+        uses: actions/download-artifact@v4
+        with:
+          repository: hp8crn9vmd-code/carlinkpro
+          run-id: 49284765617
+          name: sdk-release
+          github-token: ${{ secrets.LAB_SDK_READ_TOKEN || github.token }}
+          path: ${{ runner.temp }}/lab-sdk/link
+      - name: Retrieve pinned CarLifePro binary artifact
+        uses: actions/download-artifact@v4
+        with:
+          repository: hp8crn9vmd-code/carlifepro
+          run-id: 49284945312
+          name: sdk-release
+          github-token: ${{ secrets.LAB_SDK_READ_TOKEN || github.token }}
+          path: ${{ runner.temp }}/lab-sdk/life
+      - name: Validate binary inputs without rebuilding SDKs
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p android/app/libs
+          copy_unique() {
+            local dir="$1" name="$2"
+            local -a paths
+            mapfile -d '' paths < <(find "$dir" -type f -name "$name" -print0)
+            if [[ ${#paths[@]} != 1 ]]; then
+              echo "Expected exactly one binary named $name"; exit 1
+            fi
+            install -m 600 "${paths[0]}" "android/app/libs/$name"
+          }
+          copy_unique "$RUNNER_TEMP/lab-sdk/link" carlinkpro.aar
+          copy_unique "$RUNNER_TEMP/lab-sdk/life" carlifepro-adapter.aar
+          copy_unique "$RUNNER_TEMP/lab-sdk/life" carlifepro.jar
+          python3 verification/check-sdk-inputs.py --carlink android/app/libs/carlinkpro.aar --adapter android/app/libs/carlifepro-adapter.aar --engine android/app/libs/carlifepro.jar
+          python3 verification/test_sdk_inputs.py
+      - name: Build and test restricted LAB APK
+        working-directory: android
+        run: bash ./gradlew --no-daemon --max-workers=3 -PauthorizedCarLifeEngine=no :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
+      - name: Verify APK signature, contents and alignment
+        run: python3 verification/apk.py android/app/build/outputs/apk/debug/app-debug.apk "$ANDROID_HOME/build-tools/36.0.0"
+      - name: Export only the verified restricted debug APK after explicit approval
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.export_candidate }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: DriveBridge-LAB-debug-candidate
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 3
+      - name: Remove private SDK inputs
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/lab-sdk" android/app/libs
