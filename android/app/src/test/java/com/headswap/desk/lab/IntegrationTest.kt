@@ -71,4 +71,31 @@ class IntegrationTest {
         assertEquals(1L,stream.videoCount.get())
         assertEquals(1L,stream.audioCount.get())
     }
+
+    @Test fun closedDesktopSinkRejectsStaleCallbacksAndRepeatedClose() {
+        var live = true
+        var homeCalls = 0
+        var videoCalls = 0
+        var audioCalls = 0
+        val stream = Stream(media, { live }, { false },
+            { _, _, _ -> videoCalls++; true }, { _, _ -> audioCalls++; true })
+        val sink = DesktopSink(stream, false, 4000000, { homeCalls++ }, { fail(it) })
+        val frame = byteArrayOf(0, 0, 0, 1, 0x65, 1)
+        val pcm = byteArrayOf(0, 1, 2, 3)
+        sink.goToDesktop()
+        assertEquals(1, homeCalls)
+        live = false
+        sink.goToDesktop()
+        assertEquals(1, homeCalls)
+        live = true
+        sink.close()
+        sink.close()
+        sink.goToDesktop()
+        assertFalse(sink.sendVideoAt(frame, 100))
+        assertFalse(sink.beginAudio(CarlifeAudio.CH_MEDIA, CarlifeAudio.MEDIA_INIT, 48000, 2, 16))
+        assertFalse(sink.sendAudioAt(CarlifeAudio.CH_MEDIA, CarlifeAudio.MEDIA_DATA, pcm, 120))
+        assertEquals(1, homeCalls)
+        assertEquals(0, videoCalls)
+        assertEquals(0, audioCalls)
+    }
 }
