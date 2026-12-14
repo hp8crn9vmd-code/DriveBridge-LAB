@@ -53,24 +53,36 @@ jobs:
           name: verified-sdk-artifacts
           github-token: ${{ secrets.LAB_SDK_READ_TOKEN || github.token }}
           path: ${{ runner.temp }}/lab-sdk/life
+      - name: Retrieve pinned adapter-only artifact
+        uses: actions/download-artifact@v4
+        with:
+          repository: hp8crn9vmd-code/carlifepro
+          run-id: 49284945312
+          name: sdk-release
+          github-token: ${{ secrets.LAB_SDK_READ_TOKEN || github.token }}
+          path: ${{ runner.temp }}/lab-sdk/adapter
       - name: Validate binary inputs without rebuilding SDKs
         shell: bash
         run: |
           set -euo pipefail
           umask 077
           mkdir -p android/app/libs
-          copy_unique() {
-            local dir="$1" name="$2"
-            local -a paths
-            mapfile -d '' paths < <(find "$dir" -type f -name "$name" -print0)
-            if [[ ${#paths[@]} != 1 ]]; then
-              echo "Expected exactly one binary named $name"; exit 1
-            fi
-            install -m 600 "${paths[0]}" "android/app/libs/$name"
+          copy_pinned() {
+            local dir="$1" name="$2" expected="$3" file digest
+            while IFS= read -r -d '' file; do
+              digest=$(sha256sum "$file")
+              if [[ ${digest%% *} == "$expected" ]]; then
+                install -m 600 "$file" "android/app/libs/$name"
+                echo "Selected pinned $name"
+                return 0
+              fi
+            done < <(find "$dir" -type f -print0)
+            echo "No binary matching the pinned SHA-256 for $name"
+            return 1
           }
-          copy_unique "$RUNNER_TEMP/lab-sdk/link" carlinkpro.aar
-          copy_unique "$RUNNER_TEMP/lab-sdk/life" carlifepro-adapter.aar
-          copy_unique "$RUNNER_TEMP/lab-sdk/life" carlifepro.jar
+          copy_pinned "$RUNNER_TEMP/lab-sdk/link" carlinkpro.aar a7506d4a9e2ac29796eee73f765de22d502dce8ca3291b86be9828095b119a88
+          copy_pinned "$RUNNER_TEMP/lab-sdk/adapter" carlifepro-adapter.aar 6862908434307c61fb0a98b62d49a4b43802fd6bcd1f964666e3cea95b6554c5
+          copy_pinned "$RUNNER_TEMP/lab-sdk/life" carlifepro.jar dd904e87c3800a229667f147af5bda1cfb191946c053ee5e73c723f4f6ede24f
           python3 verification/check-sdk-inputs.py --carlink android/app/libs/carlinkpro.aar --adapter android/app/libs/carlifepro-adapter.aar --engine android/app/libs/carlifepro.jar
           python3 verification/test_sdk_inputs.py
       - name: Build and test restricted LAB APK
