@@ -41,4 +41,17 @@ The first command loads the compiled app classes and its resolved Kotlin and cor
 
 The full CarLife engine is a compile-only and local test dependency by default. The default APK does not implement a dynamic code loader. A private, independently authorized security integrator must confirm the exact engine hash, permission to use its credential and the scope of the test. Only after that approval may an integrator opt in with the Gradle property `authorizedCarLifeEngine=yes` and install a provider that explicitly approves CarLife. Changing the property alone grants no session approval. That variant has not been qualified or distributed. Never use this flag to substitute for distribution rights.
 
-The Android app has no publishing task or inherited HeadSwap release signing configuration. For release review verify the dependency and component licenses, credential authorization, GPL corresponding source, signatures, explicit owner approval, and device results separately.
+The Android app has no publishing task or inherited HeadSwap release signing key. The application Gradle build supports a separately supplied maintainer release signing configuration (see below). For release review verify the dependency and component licenses, credential authorization, GPL corresponding source, signatures, explicit owner approval, and device results separately.
+
+## Maintainer release signing
+
+The application accepts the following environment variables from a private build environment or protected CI secrets. Supply all four or leave all four unset:
+
+- `DRIVEBRIDGE_RELEASE_KEYSTORE`: path to the maintainer's keystore outside the checkout.
+- `DRIVEBRIDGE_RELEASE_STORE_PASSWORD`: keystore password.
+- `DRIVEBRIDGE_RELEASE_KEY_ALIAS`: signing key alias.
+- `DRIVEBRIDGE_RELEASE_KEY_PASSWORD`: signing key password.
+
+With all four configured, the Android `release` build type uses the supplied signing identity. With none configured the existing debug build is unchanged and release outputs are unsigned. An incomplete configuration is rejected without printing secret values.
+
+This signing configuration does not activate a protocol, change either SDK, authorize redistribution, or publish an APK. A dual-protocol release remains contingent on independently approved CarLife runtime and provider integration, receiver testing, signing verification, and distribution review. Do not use a debug certificate to represent an official release. No actual release key is included.
