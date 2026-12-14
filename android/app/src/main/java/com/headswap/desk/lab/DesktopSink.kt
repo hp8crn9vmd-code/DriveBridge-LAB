@@ -24,7 +24,7 @@ internal class DesktopSink(
     private fun now() = SystemClock.elapsedRealtimeNanos() / 1000
     override fun showPlaceholder(text: String) { if (active) CarLifeState.status = text }
     override fun hidePlaceholder() { if (active) CarLifeState.status = "PLAYING" }
-    override fun goToDesktop() = home()
+    override fun goToDesktop() { if (active) home() }
     override fun sendVideo(payload: ByteArray) = sendVideoAt(payload, null)
     override fun sendVideoTakeoverAt(payload: ByteArray, presentationUs: Long?) = sendVideoAt(payload, presentationUs)
     override fun sendVideoAt(payload: ByteArray, presentationUs: Long?): Boolean {
@@ -50,7 +50,7 @@ internal class DesktopSink(
             when (type) {
                 CarlifeAudio.MEDIA_DATA -> if (format.sound == Sound.PCM16_LE) stream.audio(payload, capturedAtUs)
                     else aac?.feed(payload, capturedAtUs) == true
-                CarlifeAudio.MEDIA_STOP -> { aac?.close(); aac = null; true }
+                CarlifeAudio.MEDIA_STOP -> { releaseAudio(); true }
                 else -> false
             }
         } catch (e: Exception) { fail("Audio " + e.javaClass.simpleName); false }
@@ -69,11 +69,20 @@ internal class DesktopSink(
                 }).also { it.start() }
         } catch (e: Exception) { fail("Video " + e.javaClass.simpleName); null }
     }
-    @Synchronized override fun close() {
-        closed = true
-        delivery.close()
-        aac?.close()
+    // Detach before releasing: even a failing codec release cannot be attempted twice.
+    private fun releaseAudio() {
+        val encoder = aac
         aac = null
+        encoder?.close()
+    }
+    @Synchronized override fun close() {
+        if (closed) return
+        closed = true
+        try {
+            delivery.close()
+        } finally {
+            releaseAudio()
+        }
     }
 }
 
