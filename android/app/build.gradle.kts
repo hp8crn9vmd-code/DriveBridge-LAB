@@ -8,7 +8,10 @@ plugins {
 val includeLife = providers.gradleProperty("authorizedCarLifeEngine").orNull == "yes"
 val inputsDir = file("libs")
 val sdkInputs = mapOf(
-    "carlinkpro.aar" to "a7506d4a9e2ac29796eee73f765de22d502dce8ca3291b86be9828095b119a88",
+    "carlinkpro.aar" to "a7506d4a9e2ac29796eee73f765de22d502dce8ca3291b86be9828095b119a88"
+) + if (includeLife) mapOf(
+    "carlifepro.aar" to "5f18833a489205c3bb7f321f34ae5449c27018add52a83c45a4408edd7ae3b47"
+) else mapOf(
     "carlifepro-adapter.aar" to "6862908434307c61fb0a98b62d49a4b43802fd6bcd1f964666e3cea95b6554c5",
     "carlifepro.jar" to "dd904e87c3800a229667f147af5bda1cfb191946c053ee5e73c723f4f6ede24f"
 )
@@ -98,10 +101,17 @@ androidComponents {
 }
 
 dependencies {
-    implementation(files("libs/carlinkpro.aar", "libs/carlifepro-adapter.aar"))
-    val life = files("libs/carlifepro.jar")
-    if (includeLife) implementation(life) else compileOnly(life)
-    testImplementation(life)
+    implementation(files("libs/carlinkpro.aar"))
+    if (includeLife) {
+        // Consume the complete, unchanged SDK in the existing authorized private variant.
+        // Do not add the split adapter or JAR as well: their classes would be duplicated.
+        implementation(files("libs/carlifepro.aar"))
+    } else {
+        implementation(files("libs/carlifepro-adapter.aar"))
+        val life = files("libs/carlifepro.jar")
+        compileOnly(life)
+        testImplementation(life)
+    }
     implementation(project(":desktop-panel-sdk"))
     implementation("androidx.core:core:1.7.0") // FileProvider for verified component APKs
     implementation("androidx.annotation:annotation:1.8.1")
