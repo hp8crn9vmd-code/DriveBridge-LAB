@@ -49,8 +49,8 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           repository: hp8crn9vmd-code/carlifepro
-          run-id: 49284945312
-          name: sdk-release
+          run-id: 49316034954
+          name: verified-sdk-artifacts
           github-token: ${{ secrets.LAB_SDK_READ_TOKEN || github.token }}
           path: ${{ runner.temp }}/lab-sdk/life
       - name: Validate binary inputs without rebuilding SDKs
