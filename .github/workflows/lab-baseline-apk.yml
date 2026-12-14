@@ -1,0 +1,68 @@
+name: DriveBridge LAB verified baseline APK
+
+on:
+  push:
+    branches:
+      - release/signing-preparation
+    paths:
+      - '.github/workflows/lab-baseline-apk.yml'
+      - 'android/**'
+      - 'verification/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+      - name: Prepare toolchains
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager --install 'platforms;android-35' 'platforms;android-37' 'build-tools;36.0.0'
+          curl --fail --silent --show-error --location --retry 3 https://github.com/JetBrains/kotlin/releases/download/v2.1.20/kotlin-compiler-2.1.20.zip -o "$RUNNER_TEMP/kotlin.zip"
+          unzip -q "$RUNNER_TEMP/kotlin.zip" -d "$RUNNER_TEMP/kotlin"
+          echo "$RUNNER_TEMP/kotlin/kotlinc/bin" >> "$GITHUB_PATH"
+      - name: Prepare pinned SDK inputs without modifying upstream
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash verification/prepare.sh "$RUNNER_TEMP/drivebridge-inputs" build
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build baseline debug APK
+        working-directory: android
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash gradlew --no-daemon --max-workers=3 -PauthorizedCarLifeEngine=no :app:clean :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
+      - name: Verify APK and excluded restricted runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 verification/apk.py android/app/build/outputs/apk/debug/app-debug.apk "$ANDROID_HOME/build-tools/36.0.0"
+          mkdir -p "$RUNNER_TEMP/verified-apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/verified-apk/DriveBridge-LAB-baseline-CarLink-only.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DriveBridge-LAB-baseline-CarLink-only
+          path: ${{ runner.temp }}/verified-apk/DriveBridge-LAB-baseline-CarLink-only.apk
+          if-no-files-found: error
+          retention-days: 7
+      - name: Remove local SDK inputs
+        if: always()
+        shell: bash
+        run: rm -rf "$RUNNER_TEMP/drivebridge-inputs" android/app/libs
