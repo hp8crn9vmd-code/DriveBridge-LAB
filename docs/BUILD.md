@@ -15,6 +15,19 @@ export LAB_INPUTS="$HOME/drivebridge-private-inputs"
 
 The script fetches two detached checkouts, checks original file guards, compiles SDKs, verifies the pinned artifact hashes and runs both SDK suites and the adapter bench. The `build` mode prepares inputs without the optional receiver integration run. The `check` mode checks populated inputs without rebuilding. The C receiver script uses the SDK's pinned, separate reference checkout. Keep the entire inputs directory and ignored `android/app/libs` private. Never put an engine JAR or combined AAR in a source archive, public CI artifact or release.
 
+## Verify prebuilt SDK deliveries
+
+For locally supplied binary files, use the read-only preflight (Python 3.11+):
+
+```sh
+python3 verification/check-sdk-inputs.py \\
+  --carlink /private/carlinkpro.aar \\
+  --adapter /private/carlifepro-adapter.aar \\
+  --engine /private/carlifepro.jar
+````
+
+The optional `--combined /private/carlifepro.aar` verifies the combined package for inventory only; it must not replace the adapter in the standard APK. The preflight checks pinned SHA-256 values and ZIP CRCs, refuses missing or mismatched required inputs, and does not extract or modify SDKs. This is not a substitute for the source guards, SDK tests or authorization review. Keep all binaries out of the public repository.
+
 ## Compile and verify
 
 ```sh
