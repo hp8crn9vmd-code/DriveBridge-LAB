@@ -18,6 +18,22 @@ sdkInputs.forEach { (name, hash) ->
         .digest(input.readBytes()).joinToString("") { "%02x".format(it) } == hash) { "Missing or unverified SDK input: $name" }
 }
 
+// Release credentials are supplied by the maintainer's private environment.
+// Never store a keystore or password in the repository.
+val releaseSigningNames = listOf(
+    "DRIVEBRIDGE_RELEASE_KEYSTORE",
+    "DRIVEBRIDGE_RELEASE_STORE_PASSWORD",
+    "DRIVEBRIDGE_RELEASE_KEY_ALIAS",
+    "DRIVEBRIDGE_RELEASE_KEY_PASSWORD"
+)
+val releaseSigningValues = releaseSigningNames.associateWith {
+    providers.environmentVariable(it).orNull?.takeIf { value -> value.isNotBlank() }
+}
+val hasReleaseSigning = releaseSigningValues.values.all { it != null }
+check(hasReleaseSigning || releaseSigningValues.values.all { it == null }) {
+    "Release signing configuration is incomplete; provide all four DRIVEBRIDGE_RELEASE_* variables or none."
+}
+
 android {
     namespace = "com.headswap.desk"
     compileSdk = 37
@@ -32,6 +48,18 @@ android {
         versionName = "0.6.13-lab.1"
         // Wireless CarLife uses the same desktop source and channel protocol as USB.
         buildConfigField("boolean", "WIRELESS_BETA", "true")
+    }
+
+    if (hasReleaseSigning) {
+        val releaseKeyFile = rootProject.file(requireNotNull(releaseSigningValues["DRIVEBRIDGE_RELEASE_KEYSTORE"]))
+        check(releaseKeyFile.isFile) { "Release signing keystore is unavailable." }
+        val releaseSigning = signingConfigs.create("drivebridgeRelease") {
+            storeFile = releaseKeyFile
+            storePassword = requireNotNull(releaseSigningValues["DRIVEBRIDGE_RELEASE_STORE_PASSWORD"])
+            keyAlias = requireNotNull(releaseSigningValues["DRIVEBRIDGE_RELEASE_KEY_ALIAS"])
+            keyPassword = requireNotNull(releaseSigningValues["DRIVEBRIDGE_RELEASE_KEY_PASSWORD"])
+        }
+        buildTypes.getByName("release").signingConfig = releaseSigning
     }
 
     buildFeatures {
