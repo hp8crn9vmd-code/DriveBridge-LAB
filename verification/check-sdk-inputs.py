@@ -15,13 +15,17 @@ PINS = {
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--full', action='store_true', help='Verify the two complete AARs only')
     for key, (name, _) in PINS.items():
         parser.add_argument('--' + key, type=Path, help=name)
     args = parser.parse_args()
+    if args.full and (args.adapter is not None or args.engine is not None):
+        parser.error('--full accepts only the two complete AARs, not split inputs')
+    required = {'carlink', 'combined'} if args.full else {'carlink', 'adapter', 'engine'}
     failed = False
     for key, (name, expected) in PINS.items():
         path = getattr(args, key)
-        if path is None and key == 'combined':
+        if path is None and key not in required:
             continue
         if path is None:
             print(f'MISSING {name}')
