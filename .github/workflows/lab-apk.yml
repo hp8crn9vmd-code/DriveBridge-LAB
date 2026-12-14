@@ -27,15 +27,16 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
       - name: Install pinned Android SDK
         shell: bash
         run: |
           set -euo pipefail
-          sdkmanager --list > "$RUNNER_TEMP/sdk-list.txt"
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$sdkmanager"
+          "$sdkmanager" --list > "$RUNNER_TEMP/sdk-list.txt"
           platform=$(awk -F'|' '{gsub(/^[ \t]+|[ \t]+$/, "", $1); if ($1 == "platforms;android-37" || $1 == "platforms;android-37.0") print $1}' "$RUNNER_TEMP/sdk-list.txt" | sort -u | head -n1)
           test -n "$platform" || { echo "Required Android API 37 platform unavailable"; exit 1; }
-          sdkmanager "$platform" "build-tools;36.0.0"
+          "$sdkmanager" "$platform" "build-tools;36.0.0"
       - name: Retrieve pinned CarLinkPro binary artifact
         uses: actions/download-artifact@v4
         with:
