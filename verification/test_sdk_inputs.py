@@ -32,8 +32,8 @@ class PreflightTests(unittest.TestCase):
         path = self.paths[key]
         self.pins[key] = (path.name, hashlib.sha256(path.read_bytes()).hexdigest())
 
-    def run_preflight(self, *keys):
-        argv = ['check-sdk-inputs.py']
+    def run_preflight(self, *keys, full=False):
+        argv = ['check-sdk-inputs.py'] + (['--full'] if full else [])
         for key in keys:
             argv.extend(['--' + key, str(self.paths[key])])
         out = io.StringIO()
@@ -47,6 +47,31 @@ class PreflightTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(output.count('PASS '), 4)
         self.assertEqual(before, {key: path.read_bytes() for key, path in self.paths.items()})
+
+    def test_full_mode_accepts_only_two_complete_aar_files(self):
+        code, output = self.run_preflight('carlink', 'combined', full=True)
+        self.assertEqual(code, 0)
+        self.assertEqual(output.count('PASS '), 2)
+
+    def test_full_mode_requires_both_complete_aar_files(self):
+        for key in ('carlink', 'combined'):
+            with self.subTest(key=key):
+                code, output = self.run_preflight(key, full=True)
+                self.assertEqual(code, 1)
+                self.assertIn('MISSING ', output)
+
+    def test_full_mode_rejects_split_inputs(self):
+        for key in ('adapter', 'engine'):
+            with self.subTest(key=key), contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as exc:
+                    self.run_preflight('carlink', 'combined', key, full=True)
+                self.assertEqual(exc.exception.code, 2)
+
+    def test_full_mode_rejects_modified_complete_aar(self):
+        self.paths['combined'].write_bytes(b'changed')
+        code, output = self.run_preflight('carlink', 'combined', full=True)
+        self.assertEqual(code, 1)
+        self.assertIn('SHA-256 mismatch', output)
 
     def test_optional_combined_may_be_omitted(self):
         self.assertEqual(self.run_preflight('carlink', 'adapter', 'engine')[0], 0)
